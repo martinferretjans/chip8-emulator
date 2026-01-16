@@ -1,0 +1,48 @@
+-16 8-bit (byte) registers from 0 to F
+    The last register (F register) is used as a flag to check information about the result of different operations.
+
+-4096 bytes of memory, from 0x000 to 0xFFF
+    0x000-0x1FF: Reserved for the chip-8 interpreter in the past. Now used for read or write.
+    0x050-0x0A0: Stores the 16 characters (0-F), must be written manually in memory.
+    0x200-0xFFF: The ROMs instructions are stored starting in 0x200, and whatever stays free can be used.
+
+-16-bit Index Register: Es un registro especial donde se guardan direcciones de memoria para su uso en operaciones. Es
+    de 16 bits ya que las direcciones mas grandes ocupan mas de 8 bits (por ej 0xFFF).
+
+-Program Counter de 16 bits: El Program Counter (PC) guarda la direccion de la proxima instruccion a
+    ejecutar (de las instrucciones guardadas en memoria a partir de 0x200). Una instruccion es de dos bytes pero
+    necesitamos un byte del PC y otro byte del PC+1 y conectarlos en un solo valor. Luego se incrementa el PC por dos
+    (por los dos bytes). El programa luego maneja el PC, sumando, restando, saltando o cambiandolo.
+
+-Stack de 16 niveles: El Stack es una forma que tiene la CPU de llevar constancia del orden de ejecucion cuando se llaman
+    funciones. La instruccion CALL hace que la CPU empiece a ejecutar instrucciones en una region distinta del programa. Cuando
+    el programa llega a una instruccion RET, tiene que poder volver antes de que se haya llamado a la instruccion CALL anterior.
+    El stack mantiene el valor del PC cuando se ejecuta la instruccion CALL y cuando se ejecuta RET se saca la instruccion del
+    stack y la pone de nuevo en el PC para ejecutarla en el proximo ciclo. Al tener 16 niveles, el stack puede guardar 16
+    PC distintos. Los multiples niveles permiten que las funciones llamen a otras y que se pueda volver al punto inicial.
+    Poner una PC en el stack se llama pushing y sacar una PC del stack se llama popping.
+
+-Puntero al stack de 8 bits: Se necesita para saber cual de los niveles del stack es el mas reciente (el tope del stack).
+    Solo se necesitan 8 bits ya que el stack va a ser un array, por lo que el stack pointer puede ser un numero indexando al array.
+    Por lo tanto, solo se necesitan 16 indices, que entrarian en 8 bits perfectamente. Para manejar el stack pointer, no eliminamos
+    las posiciones del stack ni las sobreescribimos, simplemente restamos uno al pointer.
+
+-Delay timer de 8 bits: Es un timer simple. Si su valor es cero, se queda en cero. Si es cargado con un valor, decrece a un rate
+    de 60Hz. Para este proyecto, decrecerlo al mismo rate que el cycle clock.
+
+-Sound timer de 8 bits: Funciona de igual forma que el delay timer. Cuando el timer no es cero, suena un tono.
+
+-Input keys: Hay 16 input keys mapeadas a los primeros 16 valores hex 0-F: El teclado original consistia de
+    1 2 3 C             1 2 3 4
+    4 5 6 D     -\      Q W E R
+    7 8 9 E     -/      A S D F
+    A 0 B F             Z X C V
+
+-Display 64x32 Monochrome: Los pixeles estan o prendidos o apagados. Se utilizara un uint32 para cada pixel, por lo que
+    va a estar prendido (0xFFFFFFFF) o apagado (0x00000000) para que sea mas facil con SDL.
+    La instruccion de dibujado va por cada pixel de los sprites y hace un XOR con el pixel del display.
+        -El pixel del sprite OFF XOR el pixel del display OFF = OFF
+        -El pixel del sprite OFF XOR el pixel del display ON = ON
+        -El pixel del sprite ON XOR el pixel del display OFF = ON
+        -El pixel del sprite ON XOR el pixel del display ON = OFF
+
